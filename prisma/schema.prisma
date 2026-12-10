@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String        @id @default(cuid())
+  name           String
+  email          String        @unique
+  nim            String?       @unique
+  passwordHash   String
+  role           String        @default("KADER") // KADER | MENTOR | ADMIN
+  gender         String        @default("IKHWAN") // IKHWAN | AKHWAT
+  jenjang        String        @default("PRATAMA") // PRATAMA | MUDA | MADYA | UTAMA
+  prodi          String?
+  department     String?
+  halaqahId      String?
+  halaqah        Halaqah?      @relation("HalaqahMembers", fields: [halaqahId], references: [id])
+  mentoredGroups Halaqah[]     @relation("HalaqahMentor")
+  mutabaahLogs   MutabaahLog[]
+  notesReceived  MentorNote[]  @relation("KaderNotes")
+  notesWritten   MentorNote[]  @relation("MentorWrittenNotes")
+  createdAt      DateTime      @default(now())
+}
+
+model Halaqah {
+  id        String   @id @default(cuid())
+  name      String
+  gender    String   // IKHWAN | AKHWAT
+  level     String   // DASAR | TAJWID | TADABUR
+  schedule  String
+  mentorId  String
+  mentor    User     @relation("HalaqahMentor", fields: [mentorId], references: [id])
+  members   User[]   @relation("HalaqahMembers")
+  createdAt DateTime @default(now())
+}
+
+model MutabaahLog {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date             String   // YYYY-MM-DD
+  sholatWajib      Int      @default(5) // 0..5
+  tilawahHalaman   Int      @default(0)
+  sholatDhuha      Boolean  @default(false)
+  qiyamulLail      Boolean  @default(false)
+  dzikirPagiPetang Boolean  @default(false)
+  puasaSunnah      Boolean  @default(false)
+  infaqSedekah     Boolean  @default(false)
+  kajianMentoring  Boolean  @default(false)
+  catatan          String?
+  score            Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([userId, date])
+}
+
+model MentorNote {
+  id        String   @id @default(cuid())
+  mentorId  String
+  mentor    User     @relation("MentorWrittenNotes", fields: [mentorId], references: [id], onDelete: Cascade)
+  kaderId   String
+  kader     User     @relation("KaderNotes", fields: [kaderId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Registration {
+  id          String   @id @default(cuid())
+  type        String   // OPREC_PENGURUS | OPREC | RILMI | BASIC | QURANI
+  fullName    String
+  nim         String
+  email       String
+  whatsapp    String
+  prodi       String
+  angkatan    String
+  gender      String   // IKHWAN | AKHWAT
+  deptChoice1 String?
+  deptChoice2 String?
+  deptChoice3 String?
+  motivation  String?
+  status      String   @default("PENDING") // PENDING | APPROVED | CONTACTED
+  createdAt   DateTime @default(now())
+}
+
+model Article {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  excerpt     String
+  content     String
+  category    String   // TADABUR | TANYA_JAWAB | OPINI
+  authorName  String
+  readingTime String   @default("4 menit")
+  featured    Boolean  @default(false)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Resource {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  category    String   // KURIKULUM | TAJWID | KAJIAN | ADMINISTRASI
+  fileType    String   @default("PDF")
+  fileSize    String   @default("1.2 MB")
+  fileUrl     String
+  downloads   Int      @default(0)
+  isPublic    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model DonationCampaign {
+  id              String                 @id @default(cuid())
+  slug            String                 @unique
+  title           String
+  description     String
+  targetAmount    Int
+  collectedAmount Int                    @default(0)
+  category        String
+  active          Boolean                @default(true)
+  donations       Donation[]
+  distributions   DonationDistribution[]
+  createdAt       DateTime               @default(now())
+}
+
+model Donation {
+  id            String           @id @default(cuid())
+  campaignId    String
+  campaign      DonationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  donorName     String
+  isAnonymous   Boolean          @default(false)
+  email         String?
+  whatsapp      String?
+  amount        Int
+  paymentMethod String           @default("QRIS / Transfer BSI")
+  note          String?
+  status        String           @default("PENDING") // PENDING | VERIFIED | REJECTED
+  createdAt     DateTime         @default(now())
+}
+
+model DonationDistribution {
+  id         String           @id @default(cuid())
+  campaignId String
+  campaign   DonationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  title      String
+  amount     Int
+  date       String
+  recipients String
+  note       String?
+  createdAt  DateTime         @default(now())
+}
+
+model DanusProduct {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  category     String   // KULINER | MERCHANDISE | JASA | BUKU
+  price        Int
+  description  String
+  badge        String?
+  inStock      Boolean  @default(true)
+  whatsappText String
+  createdAt    DateTime @default(now())
+}
